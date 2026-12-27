@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const { all, get, run, getSetting, setSetting } = require('./db');
-const { hashPassword } = require('./auth');
+const { hashPassword, verifyPassword } = require('./auth');
 const { addMonths } = require('./lib');
 
 function daysAgo(n) { return new Date(Date.now() - n * 86400000); }
@@ -133,8 +133,18 @@ async function seedUsers() {
   ];
   const ids = {};
   for (const u of users) {
-    const existing = await get('SELECT id FROM users WHERE email = ?', [u.email]);
-    if (existing) { ids[u.email] = existing.id; continue; }
+    const existing = await get('SELECT id, password_hash FROM users WHERE email = ?', [u.email]);
+    if (existing) {
+      // Le mot de passe admin vient de la variable d'environnement ADMIN_PASSWORD :
+      // si elle a changé, on réaligne le compte admin en base.
+      if (u.role === 'admin' && !verifyPassword(u.password, existing.password_hash)) {
+        await run('UPDATE users SET password_hash = ?, role = ?, whatsapp = ? WHERE id = ?',
+          [hashPassword(u.password), 'admin', u.whatsapp, existing.id]);
+        console.log('Mot de passe admin realigne sur ADMIN_PASSWORD.');
+      }
+      ids[u.email] = existing.id;
+      continue;
+    }
     const id = crypto.randomUUID();
     await run('INSERT INTO users (id, email, password_hash, full_name, whatsapp, role, created_at) VALUES (?,?,?,?,?,?,?)',
       [id, u.email, hashPassword(u.password), u.name, u.whatsapp, u.role, daysAgo(120)]);
