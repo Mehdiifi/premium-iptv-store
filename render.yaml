@@ -1,0 +1,29 @@
+# Blueprint Render — service web gratuit, base PostgreSQL sur Supabase.
+services:
+  - type: web
+    name: premium-iptv-store
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PGSSL
+        value: require
+      - key: PGHOST
+        value: aws-0-eu-west-1.pooler.supabase.com
+      - key: PGPORT
+        value: "5432"
+      - key: PGUSER
+        value: postgres.ilkyseomgkldpjqtlvrn
+      - key: PGDATABASE
+        value: postgres
+      - key: PGPASSWORD
+        sync: false
+      - key: ADMIN_EMAIL
+        value: rajawifoor@gmail.com
+      - key: ADMIN_PASSWORD
+        sync: false
