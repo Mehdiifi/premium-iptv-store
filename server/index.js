@@ -3,7 +3,7 @@ const path = require('path');
 const express = require('express');
 const { migrate, get } = require('./db');
 const { attachUser } = require('./auth');
-const { seedDemo } = require('./seed');
+const { seedDemo, ensureAdminUser } = require('./seed');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -74,6 +74,7 @@ async function start() {
   if (Number(users.c) === 0 || Number(settings.c) === 0) {
     await seedDemo();
   }
+  await ensureAdminUser();
   app.listen(PORT, () => console.log(`IPTV store prêt sur http://localhost:${PORT}`));
 }
 

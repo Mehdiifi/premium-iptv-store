@@ -212,4 +212,25 @@ if (require.main === module) {
   require('./db').migrate().then(seedDemo).then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });
 }
 
-module.exports = { seedDemo };
+
+// Aligne systematiquement le compte admin sur ADMIN_EMAIL / ADMIN_PASSWORD,
+// meme quand la base est deja initialisee (Render : variable d'environnement = source de verite).
+async function ensureAdminUser() {
+  const email = (process.env.ADMIN_EMAIL || 'Rajawifoor@gmail.com').toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || 'Admin1234!';
+  const existing = await get('SELECT id, password_hash, role FROM users WHERE email = ?', [email]);
+  if (!existing) {
+    const id = crypto.randomUUID();
+    await run('INSERT INTO users (id, email, password_hash, full_name, whatsapp, role, created_at) VALUES (?,?,?,?,?,?,?)',
+      [id, email, hashPassword(password), 'Administrateur', '+212640300009', 'admin', new Date()]);
+    console.log('Compte admin cree:', email);
+    return id;
+  }
+  if (existing.role !== 'admin' || !verifyPassword(password, existing.password_hash)) {
+    await run('UPDATE users SET password_hash = ?, role = ? WHERE id = ?', [hashPassword(password), 'admin', existing.id]);
+    console.log('Mot de passe admin realigne sur ADMIN_PASSWORD.');
+  }
+  return existing.id;
+}
+
+module.exports = { seedDemo, ensureAdminUser };
